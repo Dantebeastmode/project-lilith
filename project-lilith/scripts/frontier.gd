@@ -7,77 +7,47 @@ const SHRINES := [HEART,Vector3(-18,0,12),Vector3(38,0,-12),Vector3(34,0,14)]
 var relics := {}
 var rng := RandomNumberGenerator.new()
 
-func generate(world, run_seed: int):
+func generate(world, run_seed: int, cave: bool):
 	rng.seed = run_seed
-	for x in range(-14,26):
-		for z in range(-12,13):
-			if x in [5,6]:
-				continue
-			var radius := pow(absf((x-5.5)/20.0),4)+pow(absf(z/12.5),4)
-			if radius+0.09*sin(x*1.2+z*0.7)>1:
-				continue
-			if abs(x)<4 and z<=-8:
-				continue
-			world.land[Vector2i(x,z)] = true
-	var a = world.art
-	var extras := []
-	for cell: Vector2i in world.land:
-		var p := Vector3(cell.x*2,0,cell.y*2)
-		var grass := Color("83be66").lerp(Color("4b9964"),clampf(-p.z/17,0,1))
-		if p.x>11:
-			grass = Color("95ba57").lerp(Color("dbaf57"),clampf(p.z/16,0,1))
-		a.box(p-Vector3.UP*0.14,Vector3(2,0.28,2),grass.lightened(rng.randf_range(0,0.055)))
-		for dir in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
-			if not world.land.has(cell+dir):
-				a.box(p-Vector3.UP*0.44,Vector3(2,0.52,2),Color("a46442"))
-				a.box(p-Vector3.UP*0.76,Vector3(2.38,0.26,2.38),Color("f6da94"))
-				break
-		var trail := cell.y==0 or (cell.x==0 and cell.y<0)
-		if trail:
-			for j in 5:
-				var at := p+Vector3(rng.randf_range(-0.83,0.83),0,rng.randf_range(-0.46,0.46))
-				a.gem(at,Vector3(0.62,0.045,0.39),Color("debf81"))
-		else:
-			world.meadow_detail(p)
-		if p.distance_to(Vector3(8,0,0))<3 or trail or (absf(p.z)<=5 and minf(absf(p.x),absf(p.x-22))<8):
-			continue
-		if p.distance_to(MOUTH)<4 or p in SHRINES:
-			continue
-		var density := 0.20+0.14*sin(p.x*0.55)*cos(p.z*0.47)
-		if rng.randf()<density:
-			extras.append(p)
-	a.finish(world)
-	for p in extras:
-		if rng.randf()<0.22:
-			world.rock(p)
-		else:
-			world.tree(p)
-	cavern(world)
-	for point in SHRINES:
-		shrine(world,point)
+	if cave:
+		cavern(world)
+		shrine(world,HEART)
+	else:
+		ridge(world)
+		for point in SHRINES.slice(1):
+			shrine(world,point)
 
-func cavern(world):
+func ridge(world):
 	var a = world.art
+
 	# Rocky ridge above the northern trail, with a timber-framed opening.
 	for i in range(-4,5):
 		var h := 4.2+cos(i*1.7)
 		a.gem(Vector3(i*1.72,0,-19),Vector3(5,h*2,8),Color("637184"))
 		a.gem(Vector3(i*1.72,h*0.65,-19),Vector3(3.8,h,5.6),Color("518369"))
 	a.gem(MOUTH+Vector3(0,0,-0.95),Vector3(3.75,5.4,1.6),Color("16132a"))
-	for portal in [MOUTH,EXIT]:
-		for s in [-1,1]:
-			a.box(portal+Vector3(s*1.46,1.14,-0.4),Vector3(0.4,2.55,0.42),Color("80472c"))
-			a.gem(portal+Vector3(s*1.46,1.48,-0.1),Vector3(0.33,0.54,0.33),Color("ffcc50"))
-		if portal == EXIT:
-			continue
-		a.box(portal+Vector3(0,2.44,-0.4),Vector3(3.75,0.42,0.49),Color("b57947"))
+	door(a,MOUTH)
 	a.finish(world)
+
+func door(a, portal: Vector3):
+	for s in [-1,1]:
+		a.box(portal+Vector3(s*1.46,1.14,-0.4),Vector3(0.4,2.55,0.42),Color("80472c"))
+		a.gem(portal+Vector3(s*1.46,1.48,-0.1),Vector3(0.33,0.54,0.33),Color("ffcc50"))
+	if portal == MOUTH:
+		a.box(portal+Vector3(0,2.44,-0.4),Vector3(3.75,0.42,0.49),Color("b57947"))
+
+func cavern(world):
+	var a = world.art
+	door(a,EXIT)
+
 	a.box(Vector3(0,-0.64,-102),Vector3(72,0.5,54),Color("111328"))
 	var floor_cells := {}
+	var alcove := Vector2i(rng.randi_range(-4,4),-5)
+	var spur := Vector2i(rng.randi_range(-4,4),2)
 	for x in range(-9,8):
 		for z in range(-7,4):
 			var c := Vector2i(x,z)
-			if c.length()>3.6 and c.distance_to(Vector2i(-6,-3))>3.15 and c.distance_to(Vector2i(5,-4))>2.9 and not (abs(x)<=5 and z in [-2,-1]):
+			if c.distance_to(alcove)>2.2 and c.distance_to(spur)>2.1 and c.length()>3.6 and c.distance_to(Vector2i(-6,-3))>3.15 and c.distance_to(Vector2i(5,-4))>2.9 and not (abs(x)<=5 and z in [-2,-1]):
 				continue
 			floor_cells[c+Vector2i(0,-50)] = true
 	for c: Vector2i in floor_cells:

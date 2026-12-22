@@ -63,29 +63,114 @@ func _ready():
 		var cfg := ConfigFile.new()
 		if cfg.load(SAVE)==OK:
 			bonus = clampi(int(cfg.get_value("camp","bonus",0)),0,MAX_BONUS)
-	start_run(randi())
+	slots.testing = testing
+
+var selecting := true
+var has_world := false
+var mode := 0
+var exploring := false
+var slots := preload("res://scripts/world_save.gd").new()
+var outdoor: Islands
+var interior: Islands
+var collected := []
+var defeated := []
+var removed := {}
+var save_timer := 0.0
+var menu_slots := {}
+
+func has_save(which: int) -> bool:
+	if not menu_slots.has(which):
+		menu_slots[which] = slots.load_slot(which)
+	return not menu_slots[which].is_empty()
+
+func saved_seed(which: int) -> int:
+	return menu_slots[which].seed if has_save(which) else 0
+
+func store_world():
+	if mode==0 or not has_world:
+		return
+	var p := player.position
+	saved = slots.save_slot(mode,{
+		"seed":run_seed,"pos":[p.x,p.z],"cave":underground(),"exploring":exploring,
+		"removed":removed.keys(),"relics":collected,"defeated":defeated,
+		"wood":wood,"stone":stone,"need_wood":need_wood,"need_stone":need_stone,
+		"stage":stage,"perk":perk,"health":health,"max_health":max_health})
+	menu_slots.erase(mode)
+	save_timer = 5.0
+
+func _notification(what):
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and has_world:
+		store_world()
 
 func start_run(value: int):
-	if world:
-		world.queue_free()
-	run_seed = value
-	$Sun.light_energy = 0.92
-	world = Islands.new()
-	add_child(world)
-	world.generate(value)
+	open_world(0,value,false)
+
+func open_world(which: int, value: int, resume: bool):
+	var data := slots.load_slot(which) if resume else {}
+	if resume and data.is_empty():
+		saved = false
+		return
+	if outdoor:
+		outdoor.queue_free()
+		interior.queue_free()
+		player.queue_free()
+	mode = which
+	selecting = false
+	has_world = true
+	saved = true
+	run_seed = data.get("seed",value)
+	exploring = data.get("exploring",false)
+	collected = data.get("relics",[])
+	defeated = data.get("defeated",[])
+	removed = {}
+	for id in data.get("removed",[]):
+		removed[id] = true
+	stage = data.get("stage",Stage.BRIDGE)
+	perk = data.get("perk",Perk.NONE)
+	need_wood = data.get("need_wood",BRIDGE_COST)
+	need_stone = data.get("need_stone",0)
+	wood = data.get("wood",0)
+	stone = data.get("stone",0)
+	max_health = data.get("max_health",5+bonus)
+	health = data.get("health",max_health)
+	outdoor = Islands.new()
+	interior = Islands.new()
+	add_child(outdoor)
+	add_child(interior)
+	var coords: Array = data.get("pos",[0,0])
+	var spawn := Vector3(coords[0],0,coords[1])
+	var cave: bool = data.get("cave",false)
+	outdoor.generate(run_seed,mode,removed,false,Vector3.ZERO if cave else spawn)
+	interior.generate(run_seed,mode,removed,true,Vector3.ZERO)
+	for layer in [outdoor,interior]:
+		for point in layer.frontier.relics.keys():
+			if Frontier.SHRINES.find(point) in collected:
+				layer.frontier.relics[point].queue_free()
+				layer.frontier.relics.erase(point)
+	if stage!=Stage.BRIDGE:
+		outdoor.bridge()
+	if stage==Stage.WIN or exploring:
+		outdoor.light_beacon()
 	actors = Actors.new()
-	player = actors.make_player(world)
+	player = actors.make_player(self)
+	actors.cargo(wood,stone)
 	enemies.clear()
-	for p in [Vector3(16,0,-0.4),Vector3(22,0,0.5),Vector3(27,0,0)]:
-		enemies.append({"node":actors.slime(world,p),"hp":5,"max_hp":5,"wind":0.0,"rest":0.0,"side":1})
-	stage = Stage.BRIDGE
-	perk = Perk.NONE
-	need_wood = BRIDGE_COST
-	need_stone = 0
-	wood = 0
-	stone = 0
-	max_health = 5+bonus
-	health = max_health
+	var locations := [Vector3(16,0,-0.4),Vector3(22,0,0.5),Vector3(27,0,0)]
+	for i in locations.size():
+		if i not in defeated:
+			enemies.append({"id":i,"node":actors.slime(outdoor,locations[i]),"hp":5,"max_hp":5,"wind":0.0,"rest":0.0,"side":1})
+	switch_layer(cave,spawn)
+	if not resume:
+		store_world()
+	save_timer = 5.0
+
+func switch_layer(cave: bool, spawn: Vector3):
+	world = interior if cave else outdoor
+	outdoor.visible = not cave
+	interior.visible = cave
+	world.stream(spawn,true)
+	player.position = spawn
+	$Sun.light_energy = 0.24 if cave else 0.92
 	hurt = 0
 	deposit_time = 0
 	dash_time = 0
@@ -95,7 +180,7 @@ func start_run(value: int):
 	$Camera.position = camera_goal()
 
 func underground() -> bool:
-	return player.position.z < -60
+	return world == interior
 
 func entrance() -> Vector3:
 	return Frontier.EXIT if underground() else Frontier.MOUTH
@@ -104,7 +189,11 @@ func camera_goal() -> Vector3:
 	return Vector3(player.position.x+1.3,15,player.position.z+13.7)
 
 func _unhandled_key_input(event: InputEvent):
-	if not event.pressed or event.echo:
+	if selecting or not event.pressed or event.echo:
+		return
+	if event.keycode==KEY_ESCAPE:
+		store_world()
+		selecting = true
 		return
 	if stage == Stage.DRAFT:
 		match event.keycode:
@@ -113,12 +202,18 @@ func _unhandled_key_input(event: InputEvent):
 			KEY_3: choose(Perk.GUARD)
 	elif stage in [Stage.WIN,Stage.LOST]:
 		if event.keycode == KEY_R:
-			start_run(randi())
+			if mode==0:
+				start_run(randi_range(1,999999999))
+			else:
+				if stage==Stage.WIN:
+					exploring = true
+				else:
+					health = max_health
+					switch_layer(false,Vector3.ZERO)
+				stage = Stage.BEACON
+				store_world()
 	elif event.keycode == KEY_E and player.position.distance_to(entrance())<2.1:
-		player.position = Frontier.MOUTH+Vector3.BACK if underground() else Frontier.EXIT+Vector3.FORWARD
-		dash_time = 0
-		$Camera.position = camera_goal()
-		$Sun.light_energy = 0.24 if underground() else 0.92
+		switch_layer(not underground(),Frontier.MOUTH+Vector3.BACK if underground() else Frontier.EXIT+Vector3.FORWARD)
 		tone(360)
 	elif event.keycode == KEY_SPACE and dash_time<=0:
 		dash_dir = facing
@@ -135,10 +230,15 @@ func choose(choice: Perk):
 	need_wood = BEACON_WOOD
 	need_stone = BEACON_STONE
 	tone(670)
+	store_world()
 
 func _physics_process(delta: float):
-	if stage not in [Stage.BRIDGE,Stage.BEACON]:
+	if selecting or stage not in [Stage.BRIDGE,Stage.BEACON]:
 		return
+	world.stream(player.position)
+	save_timer -= delta
+	if mode!=0 and save_timer<=0:
+		store_world()
 	var input := Input.get_vector("move_left","right","up","down")
 	var dir := Vector3(input.x,0,input.y)
 	if dir != Vector3.ZERO:
@@ -160,11 +260,12 @@ func _physics_process(delta: float):
 		if point.distance_to(p)<1.3:
 			world.frontier.relics[point].queue_free()
 			world.frontier.relics.erase(point)
+			collected.append(Frontier.SHRINES.find(point))
 			max_health += 1
 			health = max_health
 			tone(930)
 	$Camera.position = $Camera.position.lerp(camera_goal(),1-exp(-delta*8))
-	if stage == Stage.BEACON:
+	if stage == Stage.BEACON and not underground():
 		update_enemies(delta)
 	if stage == Stage.LOST:
 		return
@@ -172,11 +273,11 @@ func _physics_process(delta: float):
 	deposit_time -= delta
 	target = {}
 	var site := Vector3(8 if stage==Stage.BRIDGE else 25,0,0)
-	if p.distance_to(site)<1.48 and ((wood>0 and need_wood>0) or (stone>0 and need_stone>0)):
+	if not underground() and p.distance_to(site)<1.48 and ((wood>0 and need_wood>0) or (stone>0 and need_stone>0)):
 		if deposit_time<=0:
 			deposit(site)
 	else:
-		if stage==Stage.BEACON:
+		if stage==Stage.BEACON and not underground():
 			target = nearest(enemies)
 		if target.is_empty():
 			target = nearest(world.deposits)
@@ -217,11 +318,13 @@ func strike():
 			wood += count
 		else:
 			stone += count
+		removed[world.resource_id(p)] = true
 		world.deposits.erase(target)
 		actors.cargo(wood,stone)
 		fly(p+Vector3.UP, player.position+Vector3.UP,timber)
 		tone(480)
 	else:
+		defeated.append(target.id)
 		enemies.erase(target)
 		tone(310)
 	target = {}
@@ -266,6 +369,7 @@ func deposit(site: Vector3):
 			var cfg := ConfigFile.new()
 			cfg.set_value("camp","bonus",bonus)
 			saved = cfg.save(SAVE)==OK
+	store_world()
 
 func update_enemies(delta: float):
 	for foe in enemies:
@@ -284,6 +388,7 @@ func update_enemies(delta: float):
 					if health<=0:
 						actors.body.visible = true
 						stage = Stage.LOST
+						store_world()
 						return
 		elif diff.length()<1.25 and foe.rest<=0:
 			foe.wind = 0.54

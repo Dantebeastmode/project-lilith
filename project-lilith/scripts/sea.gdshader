@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded;
 
+uniform float phase;
 uniform float river_center = 11.0;
 uniform float river_half_width = 2.0;
 uniform float flow_speed = 1.15;
@@ -22,7 +23,9 @@ float glint(vec2 p, float time) {
 
 void fragment() {
 	float t = TIME;
-	float x = world.x - river_center;
+	float row = round(world.y*0.5);
+	float bend = max(0.0,abs(row)-1.0)*sign(row);
+	float x = world.x - river_center - 2.0*round(1.95*sin(bend*0.29)*cos(phase+bend*0.13));
 	float z = world.y - t * flow_speed;
 	float meander = sin(1.6 * z + x) + 0.45 * sin(z * 3.6 - 2.5 * x + t);
 	float bank = river_half_width - abs(x) + 0.075 * meander;
