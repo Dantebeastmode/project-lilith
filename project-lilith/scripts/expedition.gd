@@ -1,6 +1,7 @@
 extends Node3D
 
 const Islands = preload("res://scripts/islands.gd")
+const Frontier = preload("res://scripts/frontier.gd")
 const Actors = preload("res://scripts/actors.gd")
 const Hud = preload("res://scripts/hud.gd")
 const SAVE := "user://expedition_01.cfg"
@@ -68,6 +69,7 @@ func start_run(value: int):
 	if world:
 		world.queue_free()
 	run_seed = value
+	$Sun.light_energy = 0.92
 	world = Islands.new()
 	add_child(world)
 	world.generate(value)
@@ -92,6 +94,12 @@ func start_run(value: int):
 	target = {}
 	$Camera.position = camera_goal()
 
+func underground() -> bool:
+	return player.position.z < -60
+
+func entrance() -> Vector3:
+	return Frontier.EXIT if underground() else Frontier.MOUTH
+
 func camera_goal() -> Vector3:
 	return Vector3(player.position.x+1.3,15,player.position.z+13.7)
 
@@ -106,6 +114,12 @@ func _unhandled_key_input(event: InputEvent):
 	elif stage in [Stage.WIN,Stage.LOST]:
 		if event.keycode == KEY_R:
 			start_run(randi())
+	elif event.keycode == KEY_E and player.position.distance_to(entrance())<2.1:
+		player.position = Frontier.MOUTH+Vector3.BACK if underground() else Frontier.EXIT+Vector3.FORWARD
+		dash_time = 0
+		$Camera.position = camera_goal()
+		$Sun.light_energy = 0.24 if underground() else 0.92
+		tone(360)
 	elif event.keycode == KEY_SPACE and dash_time<=0:
 		dash_dir = facing
 		dash_time = 1.1
@@ -142,6 +156,13 @@ func _physics_process(delta: float):
 			p = next
 	player.position = p
 	world.clear_view(p)
+	for point: Vector3 in world.frontier.relics.keys():
+		if point.distance_to(p)<1.3:
+			world.frontier.relics[point].queue_free()
+			world.frontier.relics.erase(point)
+			max_health += 1
+			health = max_health
+			tone(930)
 	$Camera.position = $Camera.position.lerp(camera_goal(),1-exp(-delta*8))
 	if stage == Stage.BEACON:
 		update_enemies(delta)
