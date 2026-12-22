@@ -41,10 +41,26 @@ func key(code: Key):
 	Input.parse_input_event(event)
 	await wait_frames(2)
 
+func check_obstacle_chase():
+	# Place one resource directly across an otherwise open stretch of path.
+	game.start_run(42)
+	game.enemies.resize(1)
+	var foe: Dictionary = game.enemies[0]
+	foe.node.position = Vector3(18,0,0)
+	game.player.position = Vector3(22,0,0)
+	game.world.deposits[0].node.position = Vector3(20,0,0)
+	for i in 180:
+		game.update_enemies(1.0/60)
+		await check(game.world.walkable(foe.node.position),"enemy entered an obstacle")
+		if foe.wind>0:
+			return
+	await check(false,"enemy stuck before reaching attack range")
+
 func run():
 	game = Scene.instantiate()
 	game.testing = true
 	root.add_child(game)
+	await check_obstacle_chase()
 	for seed_value in range(12):
 		game.start_run(seed_value)
 		var rocks := 0
@@ -60,10 +76,15 @@ func run():
 	await move_to(8.6,0)
 	Input.action_press("right")
 	await key(KEY_SPACE)
-	await wait_frames(30)
+	await check(game.dash_time>0,"dash enters cooldown")
+	var remaining: float = game.dash_time
+	await key(KEY_SPACE)
+	await check(game.dash_time<remaining,"cannot repeat dash during cooldown")
+	await wait_frames(26)
 	Input.action_release("right")
 	await check(game.player.position.x<9,"dash cannot cross open water")
 	await move_to(-6,0)
+	await check(game.dash_time<=0,"dash recharges")
 	for x in range(-6,7,2):
 		await move_to(x,0)
 		for z in [-0.74,0.74]:

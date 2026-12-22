@@ -1,6 +1,7 @@
 extends Node3D
 
 const Shapes = preload("res://scripts/shapes.gd")
+const Breeze = preload("res://scripts/breeze.gd")
 const EAST := 22
 const PLANK := Color("bd7040")
 const BARK := Color("794332")
@@ -29,6 +30,9 @@ func generate(run_seed: int):
 	add_child(sea)
 	for center in [0,EAST]:
 		island(center)
+		var breeze := Breeze.new()
+		breeze.position.x = center
+		add_child(breeze)
 	site(8)
 	site(25)
 	tower()

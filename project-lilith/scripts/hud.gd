@@ -79,10 +79,14 @@ func _draw():
 	if game.perk:
 		panel(1076,115,180,34)
 		label(1166,138,TITLES[game.perk-1],16,GOLD,true)
-	panel(361,652,558,42)
-	label(640,679,"WASD   Move       SPACE   Dash       Stand near targets to swing",16,PAPER,true)
-	panel(496,688,104,3,Color("5c7483"),1)
-	panel(496,688,104*clampf(1-game.dash_time/1.1,0,1),3,MINT,1)
+	if game.stage != game.Stage.DRAFT:
+		var can_dash: bool = game.dash_time <= 0
+		var status := "ready" if can_dash else "%.1fs" % (ceilf(game.dash_time * 10) / 10)
+		panel(340,652,600,42)
+		label(360,679,"WASD   Move",16)
+		panel(481,658,186,30,MINT if can_dash else Color("254358"),9)
+		label(574,679,"SPACE   Dash " + status,16,INK if can_dash else GOLD,true)
+		label(686,679,"Stand near targets to swing",16)
 	panel(1092,672,168,28,Color("13283adc"),10)
 	label(1176,692,"%s  •  build %s"%[BuildInfo.VERSION,BuildInfo.BUILD_ID],14,PAPER,true)
 	if game.stage==game.Stage.DRAFT:

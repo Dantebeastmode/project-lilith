@@ -75,7 +75,7 @@ func start_run(value: int):
 	player = actors.make_player(world)
 	enemies.clear()
 	for p in [Vector3(16,0,-0.4),Vector3(22,0,0.5),Vector3(27,0,0)]:
-		enemies.append({"node":actors.slime(world,p),"hp":5,"max_hp":5,"wind":0.0,"rest":0.0})
+		enemies.append({"node":actors.slime(world,p),"hp":5,"max_hp":5,"wind":0.0,"rest":0.0,"side":1})
 	stage = Stage.BRIDGE
 	perk = Perk.NONE
 	need_wood = BRIDGE_COST
@@ -268,9 +268,20 @@ func update_enemies(delta: float):
 			foe.wind = 0.54
 		elif diff.length()<5.6 and diff.length()>0.85:
 			n.rotation.y = atan2(diff.x,diff.z)
-			var next := n.position+diff.normalized()*delta*2.35
+			n.position = chase_step(n.position, diff.normalized()*delta*2.35, foe)
+
+func chase_step(origin: Vector3, step: Vector3, foe: Dictionary) -> Vector3:
+	if world.walkable(origin+step):
+		return origin+step
+	# Probe increasingly wide turns. Prefer the last successful side on ties
+	# so a slime facing a trunk head-on keeps moving around it.
+	for turn in [PI/6, PI/3, PI/2, 2*PI/3]:
+		for side in [foe.side, -foe.side]:
+			var next := origin+step.rotated(Vector3.UP, turn*side)
 			if world.walkable(next):
-				n.position = next
+				foe.side = side
+				return next
+	return origin
 
 func tone(hz: int):
 	if testing:
