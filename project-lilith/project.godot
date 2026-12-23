@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Project Lilith"
-run/main_scene="uid://dfmtxfoa6wovk"
+run/main_scene="res://scenes/pixel_touch.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -45,6 +45,10 @@ up={
 ]
 }
 
+[input_devices]
+
+pointing/emulate_mouse_from_touch=false
+
 [layer_names]
 
 3d_render/layer_1="world"
@@ -59,3 +63,4 @@ up={
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
