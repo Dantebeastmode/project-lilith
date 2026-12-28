@@ -43,7 +43,7 @@ Candidate starting styles are melee (wide axe or whip attacks), ranged (magic or
 ## 7. Art direction and ownership
 The project lead wants to personally create the original character designs, eight-direction animations, and signature weapons. AI may assist with supporting assets such as rocks, foliage, tiles, and environmental props once the lead establishes the style.
 
-Use **64×64 pixels per animation frame** for playable characters in all eight directions. Keep the same ground anchor across frames and leave transparent space for hair, clothing, and weapon swings. The frame size does not determine character height.
+Use **64×64 pixels per animation frame** by default for playable characters in all eight directions. Keep the same ground anchor across frames and leave transparent space for hair, clothing, and weapon swings. The frame size does not determine character height. Taller characters, including future collaborations, can use larger frames when needed. Keep the same pixel density and align the feet to the same ground plane across characters.
 
 For the first scale test, draw the woodsman about 48 pixels tall and Lilith, the second playable character and mage, 36–40 pixels tall. Give her a broom about her own height. Preserve the lead’s hand-drawn base sprite. AI may assist with animation frames as needed, subject to the lead’s review.
 
