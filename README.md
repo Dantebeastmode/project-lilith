@@ -41,7 +41,11 @@ Players should be able to finish their collections. Replayability comes from enj
 Candidate starting styles are melee (wide axe or whip attacks), ranged (magic or projectiles), and Ward Keeper (area-based combat rewarding positioning). How players initiate combat remains open. Gathering and fighting must feel mechanically distinct.
 
 ## 7. Art direction and ownership
-The project lead wants to personally create the original 32×32 characters, eight-direction animations, and signature weapons. AI may assist with supporting assets such as rocks, foliage, tiles, and environmental props once the lead establishes the style.
+The project lead wants to personally create the original character designs, eight-direction animations, and signature weapons. AI may assist with supporting assets such as rocks, foliage, tiles, and environmental props once the lead establishes the style.
+
+Use **64×64 pixels per animation frame** for playable characters in all eight directions. Keep the same ground anchor across frames and leave transparent space for hair, clothing, and weapon swings. The frame size does not determine character height.
+
+For the first scale test, draw the woodsman about 48 pixels tall and Lilith, the second playable character and mage, 36–40 pixels tall. Give her a broom about her own height. Preserve the lead’s hand-drawn base sprite. AI may assist with animation frames as needed, subject to the lead’s review.
 
 ## 8. Current development milestone
 Native Android movement on the lead's Pixel using Godot, a grayscale environment, and a placeholder character.
@@ -134,7 +138,7 @@ Explore founding a new settlement while keeping old towns on the map. Try separa
 - **World and story.** The base game, including Bullet Heaven, has no required plot, chosen hero, or final villain. Optional stories and collaborations can stand alone.
 - **Day and night.** Sleep safely or stay out for extra resources. If nearby enemies block sleep, explain why and allow retreat. Crops, workshops, and shipments advance through the night either way.
 - **Roads.** Show frequent travel through bridges, traders, patrols, and outposts. Keep crossing counts hidden. Exact thresholds, expedition lengths, and bonuses remain open for testing.
-- **Art and combat.** The lead plans to draw the original 32×32 hero in eight directions and create signature weapons. Try melee, ranged, and ward-based play with placeholders before committing to full animation sets.
+- **Art and combat.** The lead plans to draw the original hero in 64×64 frames in eight directions and create signature weapons. Try melee, ranged, and ward-based play with placeholders before committing to full animation sets.
 - **Rewards and trust.** Show exact gem costs, keep real-money purchases in store checkout, and test interrupted or repeated claims for lost or duplicate rewards. A session PIN is an idea for a deliberate checkpoint. It cannot establish that a player is human. Use saved finish times for offline construction. No mining or hidden background work.
 - **Release planning.** Review ad and analytics collection before submission. Keep signing credentials out of the app and repository. Link official signed releases from the repository. Decide code, art, and branding licenses separately before 1.0. Invite-code co-op remains a later possibility.
 
