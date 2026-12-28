@@ -138,6 +138,28 @@ Explore founding a new settlement while keeping old towns on the map. Try separa
 - **Rewards and trust.** Show exact gem costs, keep real-money purchases in store checkout, and test interrupted or repeated claims for lost or duplicate rewards. A session PIN is an idea for a deliberate checkpoint. It cannot establish that a player is human. Use saved finish times for offline construction. No mining or hidden background work.
 - **Release planning.** Review ad and analytics collection before submission. Keep signing credentials out of the app and repository. Link official signed releases from the repository. Decide code, art, and branding licenses separately before 1.0. Invite-code co-op remains a later possibility.
 
+## Contributor assignment — Day: Ward Keeper
+
+**Assigned to:** Day  
+**Focus:** Explore the Ward Keeper as Lilith's third combat archetype alongside melee and ranged magic.
+
+### Character direction
+
+- The Ward Keeper specializes in area control and positioning rather than direct melee or ranged damage.
+- Start with a placeholder character and a visible ward zone. The player should have a meaningful choice between holding their position for another pulse and relocating before being overwhelmed.
+- Holy and demonic are possible future specializations, not locked themes or factions. One possible branch rewards staying inside the ward; another rewards leaving at the right moment to release its effect.
+- Keep the Ward Keeper distinct from the proposed Angel Idol, which triggers a holy burst on health pickups. Neither system needs an authored storyline.
+- The character should fit an approachable, optional Bullet Heaven mode. Never require it for essential gathering or settlement progression.
+
+### First handoff
+
+- [ ] Propose the Ward Keeper's basic ability, how it behaves, and what the player sees when it activates.
+- [ ] Sketch the core movement/positioning decision and a simple test encounter using placeholder art.
+- [ ] Identify open choices (ward placement, automatic versus deliberate activation, duration, cooldown, radius, and branch behavior) rather than locking in final numbers.
+- [ ] Review the concept with the project lead before integrating any combat changes or creating final character art.
+
+This assignment is a character-design direction, not a change to the current Android movement milestone. Coordinate implementation and final art with the project lead. Keep `AGENTS.md` and its coaching-first workflow in mind.
+
 ## How to hand off a playtest
 
 Pick one milestone and report one concrete interaction. Include the device and build so someone else can repeat it. Label anything you only reviewed in code.
