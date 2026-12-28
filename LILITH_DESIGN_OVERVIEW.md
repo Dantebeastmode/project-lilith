@@ -41,7 +41,9 @@ Players should be able to finish their collections. Replayability comes from enj
 Candidate starting styles are melee (wide axe or whip attacks), ranged (magic or projectiles), and Ward Keeper (area-based combat rewarding positioning). How players initiate combat remains open. Gathering and fighting must feel mechanically distinct.
 
 ## 7. Art direction and ownership
-The project lead wants to personally create the original 32×32 characters, eight-direction animations, and signature weapons. AI may assist with supporting assets such as rocks, foliage, tiles, and environmental props once the lead establishes the style.
+Use **128×128 pixels per animation frame** as the default for playable characters in all eight directions, superseding the earlier 32×32 and 64×64 frame baselines. Leave transparent space for animation and keep a consistent ground anchor and pixel density. The frame does not dictate character height; taller characters may use larger canvases at the same scale, and smaller placeholders remain valid for movement tests.
+
+The project lead wants to personally create the original characters, eight-direction animations, and signature weapons. AI may assist with supporting assets such as rocks, foliage, tiles, and environmental props once the lead establishes the style.
 
 ## 8. Current development milestone
 Native Android movement on the lead's Pixel using Godot, a grayscale environment, and a placeholder character.
